@@ -25,7 +25,23 @@ class ImagePainter {
         this.prev := this.current.Clone()
     }
 
-    Paint() {
+    ; Check and Repaint run on separate timers and can interrupt each other between any two lines.
+    ; The methods below are critical, so this.window cannot be removed while one of them uses it.
+    Paint() => this._critical(() => this._paint())
+    RemoveWindow() => this._critical(() => this._removeWindow())
+    HideWindow() => this._critical(() => this._hideWindow())
+
+    ; Private methods
+
+    _critical(fn) {
+        prevCritical := Critical("On")
+        try
+            fn()
+        finally
+            Critical(prevCritical)
+    }
+
+    _paint() {
         if !this._hasValidState()
             return
 
@@ -35,7 +51,7 @@ class ImagePainter {
             return
 
         if (this.window != "" and imageChanged)
-            this.RemoveWindow()
+            this._removeWindow()
 
         if !this._loadDimensions(imageChanged)
             return
@@ -46,7 +62,7 @@ class ImagePainter {
         this._showAtPosition()
     }
 
-    RemoveWindow() {
+    _removeWindow() {
         if this.window != "" {
             this.window.Destroy()
             this.window := ""
@@ -54,14 +70,12 @@ class ImagePainter {
         }
     }
 
-    HideWindow() {
+    _hideWindow() {
         if this.window != "" {
             this.window.Hide()
             this.windowVisible := false
         }
     }
-
-    ; Private methods
 
     _hasValidState() {
         if (this.current.image == "" or !this.current.image)
